@@ -16,7 +16,7 @@ public static class PhotoStamper
     public static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(30);
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static byte[] Stamp(byte[] jpeg, GeoFix? fix, DateTimeOffset capturedAt, string? note)
+    public static (byte[] Jpeg, int Width, int Height) Stamp(byte[] jpeg, GeoFix? fix, DateTimeOffset capturedAt, string? note)
     {
         BitmapSource source;
         using (var input = new MemoryStream(jpeg))
@@ -64,7 +64,7 @@ public static class PhotoStamper
 
         using var output = new MemoryStream();
         encoder.Save(output);
-        return output.ToArray();
+        return (output.ToArray(), w, h);
     }
 
     private static List<(string Text, bool Warning)> BuildLines(GeoFix? fix, DateTimeOffset t, string? note)

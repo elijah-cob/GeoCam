@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 
     private readonly CameraService _camera;
     private readonly LocationService _location = new();
+    private readonly AppSettings _settings = AppSettings.Load();
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly string _saveFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "GeoCam");
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
     {
         CaptureButton.IsEnabled = false;
         SwitchCameraButton.IsEnabled = false;
+        ResolutionButton.IsEnabled = false;
         CameraMessage.Text = "Starting camera…";
 
         try
@@ -74,12 +76,13 @@ public partial class MainWindow : Window
             }
 
             var camera = specific ?? _cameras.FirstOrDefault(c => c.IsRear) ?? _cameras[0];
-            await _camera.StartAsync(camera);
+            await _camera.StartAsync(camera, _settings.PhotoResolutions.GetValueOrDefault(camera.Id));
 
             CameraMessage.Text = "";
             CaptureButton.IsEnabled = true;
             SwitchCameraButton.IsEnabled = _cameras.Count > 1;
             SwitchCameraButton.Content = camera.IsRear ? "Rear camera ⟳" : "Front camera ⟳";
+            UpdateResolutionButton();
         }
         catch (UnauthorizedAccessException)
         {
@@ -97,6 +100,59 @@ public partial class MainWindow : Window
         if (_busy || _cameras.Count < 2) return;
         int index = _cameras.ToList().FindIndex(c => c.Id == _camera.Current?.Id);
         await StartCameraAsync(_cameras[(index + 1) % _cameras.Count]);
+    }
+
+    private void UpdateResolutionButton()
+    {
+        var r = _camera.CurrentResolution;
+        ResolutionButton.Content = r == null ? "Resolution" : $"{r.Width}×{r.Height}";
+        ResolutionButton.IsEnabled = _camera.Resolutions.Count > 1;
+    }
+
+    private void Resolution_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _camera.Resolutions.Count == 0) return;
+
+        ResolutionMenu.Items.Clear();
+        foreach (var r in _camera.Resolutions)
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = r.Label,
+                IsCheckable = true,
+                IsChecked = r == _camera.CurrentResolution,
+            };
+            item.Click += async (_, _) => await ChangeResolutionAsync(r);
+            ResolutionMenu.Items.Add(item);
+        }
+        ResolutionMenu.PlacementTarget = ResolutionButton;
+        ResolutionMenu.IsOpen = true;
+    }
+
+    private async Task ChangeResolutionAsync(PhotoResolution resolution)
+    {
+        if (_busy || _camera.Current is not { } camera) return;
+        _busy = true;
+        CaptureButton.IsEnabled = false;
+        ResolutionButton.IsEnabled = false;
+
+        try
+        {
+            await _camera.SetResolutionAsync(resolution);
+            _settings.PhotoResolutions[camera.Id] = resolution.Key;
+            _settings.Save();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The camera didn't accept {resolution.Width}×{resolution.Height}.\n\n{ex.Message}",
+                "Couldn't change resolution", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _busy = false;
+            CaptureButton.IsEnabled = _camera.Current != null;
+            UpdateResolutionButton();
+        }
     }
 
     // ---------- Location ----------
@@ -171,11 +227,11 @@ public partial class MainWindow : Window
             var stamped = await StaThread.RunAsync(() => PhotoStamper.Stamp(raw, fix, capturedAt, note));
 
             var path = Path.Combine(_saveFolder, $"GeoCam_{capturedAt.ToString("yyyyMMdd_HHmmss_fff", Inv)}.jpg");
-            await File.WriteAllBytesAsync(path, stamped);
+            await File.WriteAllBytesAsync(path, stamped.Jpeg);
 
             _lastPhotoPath = path;
             LastPhotoThumb.Source = LoadThumbnail(path);
-            SavedText.Text = "Saved";
+            SavedText.Text = $"Saved · {stamped.Width}×{stamped.Height}";
         }
         catch (Exception ex)
         {

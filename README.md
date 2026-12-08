@@ -45,6 +45,8 @@ The app shows a clear message if either is blocked.
 
 Photos save to `%USERPROFILE%\Pictures\GeoCam\GeoCam_yyyyMMdd_HHmmss_fff.jpg`.
 
+Resolution: the button next to "Switch camera" lists every photo size the active camera offers and defaults to the largest. The choice is remembered per camera in `%LOCALAPPDATA%\GeoCam\settings.json`. After each shot, the status text shows the actual pixel size saved. Many integrated cameras take stills from the same stream as the live preview, so on those cameras changing the resolution restarts the preview briefly. The preview is always scaled to 1280 px wide or less to keep the UI responsive.
+
 Visible stamp (bottom-left): decimal coordinates, DMS coordinates, ±accuracy and source, local time with UTC offset, optional note.
 
 EXIF written: GPSLatitude/Longitude (+Ref), GPSTimeStamp/GPSDateStamp (UTC, from the fix), GPSHPositioningError, DateTimeOriginal, OffsetTimeOriginal, Software, ImageDescription (note).
@@ -52,6 +54,7 @@ EXIF written: GPSLatitude/Longitude (+Ref), GPSTimeStamp/GPSDateStamp (UTC, from
 ## Test on the device before rollout
 
 1. Rear camera is selected by default; "Switch camera" toggles to the front.
+1. The resolution button shows the rear camera's largest size, and "Saved · W×H" after a shot matches it.
 2. Outdoors with WWAN: source reaches `GNSS` and accuracy drops under ~10 m within a minute or two of a cold start.
 3. Open a saved photo's Properties › Details and confirm the GPS fields; drop one into QGIS or Google Earth to confirm the point lands correctly.
 4. Take a photo with the tablet held in portrait (see known limitations).

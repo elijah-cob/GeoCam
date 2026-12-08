@@ -32,6 +32,12 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Touch-sized entries in the resolution menu -->
+        <Style TargetType="MenuItem">
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="MinHeight" Value="44"/>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -73,6 +79,13 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="SwitchCameraButton" Style="{StaticResource BarButton}"
                             Content="Switch camera" Click="SwitchCamera_Click" IsEnabled="False"/>
+                    <Button x:Name="ResolutionButton" Style="{StaticResource BarButton}"
+                            Content="Resolution" Click="Resolution_Click" IsEnabled="False"
+                            ToolTip="Photo resolution">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="ResolutionMenu" Placement="Top" FontSize="18"/>
+                        </Button.ContextMenu>
+                    </Button>
                     <TextBlock Text="Note" Foreground="#BBBBBB" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="NoteBox" Width="260" FontSize="18" Padding="8,6" MaxLength="120"
                              VerticalContentAlignment="Center" Background="#222222" Foreground="White"
